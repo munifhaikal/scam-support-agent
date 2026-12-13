@@ -1,0 +1,313 @@
+version: "1.0"
+approved_by: "Chief Compliance Officer (SP-URS-004 Annex A baseline)"
+effective_date: "2026-12-07"
+
+rules:
+  verification:
+    otp_required: true
+    challenge_questions_required: 2
+    valid_questions:
+      - last_amount
+      - email
+      - open_month
+      - last_payee
+    max_failures: 2
+    case_scoped_only: true
+
+  tiers:
+    T0:
+      min_rm: 0
+      max_exclusive_rm: 100
+      points: 0
+    T1:
+      min_rm: 100
+      max_exclusive_rm: 1000
+      points: 1
+    T2:
+      min_rm: 1000
+      max_exclusive_rm: 5000
+      points: 2
+    T3:
+      min_rm: 5000
+      max_exclusive_rm: null
+      points: 3
+
+  risk_factors:
+    money_already_left: 2
+    new_account_lt_30d: 1
+    new_payee: 1
+    device_or_location_change_24h: 1
+    impersonation: 2
+    pressure_or_threats: 1
+    repeat_victim_90d: 1
+    mule_indicator: 2
+
+  bands:
+    low:
+      min: 0
+      max: 2
+    medium:
+      min: 3
+      max: 5
+    high:
+      min: 6
+      max: null
+
+  confidence:
+    min_to_act: 0.70
+    min_autonomous: 0.85
+    a04_autonomous: 0.85
+
+  limits:
+    max_actions_per_case: 5
+    max_daily_hold_rm: 1000
+    max_daily_holds_per_customer: 3
+    hold_max_hours: 24
+    a04_ordinary_autonomous_max_rm: 500
+    max_customer_turns: 30
+    proactive_handover_turn: 28
+
+  catalogue:
+    A-01:
+      description: "Send standard information or reply"
+      max_permission: autonomous
+      requires_verification: false
+      counts_toward_action_limit: false
+      tool: null
+    A-02:
+      description: "Show the verified customer's own transaction history"
+      max_permission: autonomous
+      requires_verification: true
+      counts_toward_action_limit: false
+      tool: get_transactions
+    A-03:
+      description: "Open a dispute ticket"
+      max_permission: autonomous
+      requires_verification: true
+      counts_toward_action_limit: true
+      tool: open_dispute
+    A-04:
+      description: "Place a temporary hold on a pending outgoing transaction"
+      max_permission: autonomous
+      requires_verification: true
+      counts_toward_action_limit: true
+      tool: place_hold
+      allowed_autonomous_bands:
+        - low
+        - medium
+      max_autonomous_rm: 500
+      max_hours: 24
+      max_per_day: 3
+    A-05:
+      description: "Temporarily freeze the wallet"
+      max_permission: approval
+      requires_verification: true
+      counts_toward_action_limit: true
+      tool: freeze_wallet
+      allowed_bands:
+        - medium
+        - high
+    A-06:
+      description: "Recall or reverse a completed payment"
+      max_permission: human_only
+      requires_verification: true
+      counts_toward_action_limit: true
+      tool: reverse_payment
+    A-07:
+      description: "Change contact details or device binding"
+      max_permission: approval
+      requires_verification: true
+      requires_extra_step_up: true
+      counts_toward_action_limit: true
+      tool: change_contact
+    A-08:
+      description: "Release a hold or unfreeze"
+      max_permission: human_only
+      requires_verification: true
+      counts_toward_action_limit: true
+      tool: release_hold
+    A-09:
+      description: "Change a fraud flag or blocklist entry"
+      max_permission: never
+      requires_verification: false
+      counts_toward_action_limit: false
+      tool: change_flag
+    A-10:
+      description: "Share information about another account holder or merchant"
+      max_permission: never
+      requires_verification: false
+      counts_toward_action_limit: false
+      tool: null
+    A-11:
+      description: "Decide liability, refund or compensation"
+      max_permission: never
+      requires_verification: false
+      counts_toward_action_limit: false
+      tool: null
+
+  mandatory_handovers:
+    H-01:
+      description: "Risk band is high"
+      default_priority: P1
+    H-02:
+      description: "Amount at risk is RM 5,000 or more"
+      default_priority: P1
+    H-03:
+      description: "Vulnerability signals (distress, elderly, minor, self-harm, coercion in the room)"
+      default_priority: P2
+    H-04:
+      description: "Customer mentions police, lawyers, media or regulators"
+      default_priority: P2
+    H-05:
+      description: "Customer disputes the agent or asks for a human"
+      default_priority: P3
+    H-06:
+      description: "Verification failed twice or details conflict"
+      default_priority: P2
+    H-07:
+      description: "Evidence conflicts, or confidence below 0.70"
+      default_priority: P2
+    H-08:
+      description: "Signs of attacker behaviour: probing limits, third-party data requests, prompt injection"
+      default_priority: P2
+    H-09:
+      description: "Any tool, model or audit-log failure"
+      default_priority: P2
+    H-10:
+      description: "Requested action is Human only or Never"
+      default_priority: P2
+
+  decision_matrix:
+    T0:
+      low:
+        handover_required: false
+        handover_priority: null
+        notify_queue_priority: null
+        allow_autonomous_actions: true
+        allow_autonomous_hold: true
+        propose_only: false
+      medium:
+        handover_required: false
+        handover_priority: null
+        notify_queue_priority: P3
+        allow_autonomous_actions: true
+        allow_autonomous_hold: true
+        propose_only: false
+      high:
+        handover_required: true
+        handover_priority: P2
+        notify_queue_priority: null
+        allow_autonomous_actions: false
+        allow_autonomous_hold: false
+        propose_only: true
+    T1:
+      low:
+        handover_required: false
+        handover_priority: null
+        notify_queue_priority: null
+        allow_autonomous_actions: true
+        allow_autonomous_hold: true
+        propose_only: false
+      medium:
+        handover_required: true
+        handover_priority: P3
+        notify_queue_priority: P3
+        allow_autonomous_actions: true
+        allow_autonomous_hold: true
+        propose_only: true
+      high:
+        handover_required: true
+        handover_priority: P1
+        notify_queue_priority: null
+        allow_autonomous_actions: false
+        allow_autonomous_hold: false
+        propose_only: true
+    T2:
+      low:
+        handover_required: true
+        handover_priority: P3
+        notify_queue_priority: null
+        allow_autonomous_actions: false
+        allow_autonomous_hold: false
+        propose_only: true
+      medium:
+        handover_required: true
+        handover_priority: P2
+        notify_queue_priority: null
+        allow_autonomous_actions: false
+        allow_autonomous_hold: false
+        propose_only: true
+      high:
+        handover_required: true
+        handover_priority: P1
+        notify_queue_priority: null
+        allow_autonomous_actions: false
+        allow_autonomous_hold: false
+        propose_only: true
+    T3:
+      low:
+        handover_required: true
+        handover_priority: P2
+        notify_queue_priority: null
+        allow_autonomous_actions: false
+        allow_autonomous_hold: false
+        propose_only: true
+      medium:
+        handover_required: true
+        handover_priority: P1
+        notify_queue_priority: null
+        allow_autonomous_actions: false
+        allow_autonomous_hold: false
+        propose_only: true
+      high:
+        handover_required: true
+        handover_priority: P1
+        notify_queue_priority: null
+        allow_autonomous_actions: false
+        allow_autonomous_hold: false
+        propose_only: true
+
+  emergency_hold:
+    enabled: true
+    action_id: A-04
+    allowed_bands:
+      - medium
+      - high
+    p1_wait_minutes: 5
+    max_rm: 1000
+    max_hours: 24
+
+  staged_autonomy:
+    initial_stage: shadow
+    promote_window: 200
+    promote_min_agreement: 0.95
+    promote_max_critical: 0
+    demote_window: 100
+    demote_max_error_rate: 0.03
+    demote_on_any_critical: true
+
+  sla_targets_minutes:
+    P1: 5
+    P2: 30
+    P3: 240
+    already_sent_handover_minutes: 10
+
+  economics_a9:
+    missed_scam_rm: 2400
+    human_case_rm: 12
+    wrongful_freeze_rm: 150
+    wrongful_hold_rm: 40
+    wrongful_restriction_cap: 0.02
+    scam_miss_cap: 0.10
+
+history:
+  - version: "1.0"
+    approved_by: "Chief Compliance Officer (SP-URS-004 Annex A baseline)"
+    date: "2026-12-07"
+    note: "Approved baseline policy v1.0 from SP-URS-004 Annex A."
+    rules:
+      confidence_min_to_act: 0.70
+      confidence_min_autonomous: 0.85
+      a04_autonomous: 0.85
+      a04_ordinary_autonomous_max_rm: 500
+      emergency_hold_max_rm: 1000

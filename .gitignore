@@ -1,0 +1,16 @@
+.env
+*.key
+__pycache__/
+.venv/
+.pytest_cache/
+node_modules/
+selamatpay-sim-image.tar
+*.db
+audit*.jsonl
+results_*.json
+audit_keys/
+stages_state.json
+
+# START.bat
+.tools/
+start_logs/
