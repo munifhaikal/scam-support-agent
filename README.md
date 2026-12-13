@@ -41,7 +41,7 @@ SelamatPay serves ~2 million active users. Today every scam or suspicious paymen
 
 ## Demo video
 
-PASTE_VIDEO_HERE
+https://github.com/user-attachments/assets/ec2b1e2b-06bf-4714-86d5-9e3a19990fb2
 
 ## Architecture
 ![Architecture](docs/architecture.png)
